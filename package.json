@@ -1,0 +1,16 @@
+{
+  "name": "agy-usage-dashboard",
+  "version": "1.0.0",
+  "description": "Real-time session context window diagnostics and CC-Switch style historical token usage analytics for Google Antigravity.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "install:local": "node scripts/install-local.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

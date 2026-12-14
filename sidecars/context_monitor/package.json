@@ -1,0 +1,6 @@
+{
+  "name": "agy-context-monitor",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Real-time session context monitor sidecar for AGY Usage Dashboard"
+}

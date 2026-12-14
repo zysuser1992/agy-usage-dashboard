@@ -1,0 +1,12 @@
+{
+  "name": "agy-usage-dashboard",
+  "displayName": "AGY 用量与上下文统计",
+  "version": "1.0.0",
+  "description": "实时监控当前会话上下文窗口大小、构成拆解与子代理消耗，并提供 CC-Switch 风格的跨端历史 Token 用量与成本分析大盘。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "看看我近 24 小时的 Token 用量和成本分布",
+    "分析当前会话的上下文为什么这么大，哪些步骤占最多",
+    "汇总最近 7 天各个项目和模型的花费排行"
+  ]
+}

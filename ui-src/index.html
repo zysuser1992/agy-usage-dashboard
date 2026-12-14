@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用量统计 · AGY Usage Dashboard</title>
+    <!-- INLINE_CSS -->
+  </head>
+  <body>
+    <div id="app" class="page">
+      <!-- Top Header -->
+      <header class="page-header">
+        <div class="header-left">
+          <svg class="brand-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <h1 class="page-title">用量统计</h1>
+          <span class="help-tip" title="真实消耗 Tokens = 新增输入 + 输出 + 缓存命中；缓存命中率 = 缓存命中 / (新增输入 + 缓存命中)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </span>
+        </div>
+        <div class="header-actions">
+          <button class="ctrl-btn" id="rescanBtn" title="重新扫描本机全部 Antigravity 会话日志">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>重扫</span>
+          </button>
+          <button class="ctrl-btn" id="exportCsvBtn" title="导出当前筛选范围为 CSV">导出 CSV</button>
+          <button class="ctrl-btn" id="exportJsonBtn" title="导出当前筛选范围为 JSON">导出 JSON</button>
+          <button class="ctrl-btn" id="settingsBtn" title="模型单价与上下文阈值设置">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>单价设置</span>
+          </button>
+          <button class="ctrl-btn" id="refreshBtn" title="刷新统计数据">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="refreshTimeLabel">刚刚</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Filter Bar -->
+      <section class="filter-bar">
+        <!-- Time Range Picker Trigger & Popover -->
+        <div class="time-picker-wrap">
+          <button class="ctrl-btn time-trigger" id="timeTriggerBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span id="timeTriggerLabel">近 24 小时</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <!-- Screenshot 2 Time Range Popover -->
+          <div class="time-popover hidden" id="timePopover">
+            <div class="preset-row" id="presetRow">
+              <button class="preset-pill" data-preset="today">当天</button>
+              <button class="preset-pill active" data-preset="24h">近 24 小时</button>
+              <button class="preset-pill" data-preset="7d">近 7 天</button>
+              <button class="preset-pill" data-preset="14d">近 14 天</button>
+              <button class="preset-pill" data-preset="30d">近 30 天</button>
+              <button class="preset-pill" data-preset="all">全部</button>
+            </div>
+            <div class="popover-grid">
+              <div class="popover-left">
+                <div class="popover-hint">支持日期与时间</div>
+                <div class="dt-box active" id="startBox">
+                  <div class="dt-label">开始时间</div>
+                  <div class="dt-inputs">
+                    <input type="text" id="startDateInput" class="dt-date mono" placeholder="YYYY/MM/DD" />
+                    <input type="text" id="startTimeInput" class="dt-time mono" placeholder="HH:mm" />
+                  </div>
+                </div>
+                <div class="dt-box" id="endBox">
+                  <div class="dt-label">结束时间</div>
+                  <div class="dt-inputs">
+                    <input type="text" id="endDateInput" class="dt-date mono" placeholder="YYYY/MM/DD" />
+                    <input type="text" id="endTimeInput" class="dt-time mono" placeholder="HH:mm" />
+                  </div>
+                </div>
+                <label class="follow-row">
+                  <input type="checkbox" id="followNowCheck" />
+                  <span>结束时间跟随当前时刻</span>
+                </label>
+                <div class="popover-actions">
+                  <button class="pop-btn-cancel" id="cancelTimeBtn">取消</button>
+                  <button class="pop-btn-confirm" id="applyTimeBtn">确定</button>
+                </div>
+              </div>
+              <div class="popover-right">
+                <div class="cal-head">
+                  <button class="cal-nav" id="calPrevBtn" aria-label="上个月">&lt;</button>
+                  <span class="cal-month" id="calMonthLabel">2026年12月</span>
+                  <button class="cal-nav" id="calNextBtn" aria-label="下个月">&gt;</button>
+                </div>
+                <div class="cal-weekdays">
+                  <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+                </div>
+                <div class="cal-days" id="calDaysGrid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surface Filter Segmented Bar -->
+        <div class="seg-group" id="surfaceFilterGroup">
+          <button class="seg-btn active" data-surface="all">全部</button>
+          <button class="seg-btn" data-surface="app">App</button>
+          <button class="seg-btn" data-surface="cli">CLI</button>
+          <button class="seg-btn" data-surface="ide">IDE</button>
+        </div>
+
+        <!-- Role Filter Segmented Bar -->
+        <div class="seg-group" id="roleFilterGroup">
+          <button class="seg-btn active" data-role="all">全部会话</button>
+          <button class="seg-btn" data-role="main">主会话</button>
+          <button class="seg-btn" data-role="subagent">子代理</button>
+        </div>
+
+        <!-- Project & Model Selects -->
+        <select class="ctrl-select" id="projectSelect" aria-label="项目筛选">
+          <option value="all">全部项目</option>
+        </select>
+
+        <select class="ctrl-select" id="modelSelect" aria-label="模型筛选">
+          <option value="all">全部模型</option>
+        </select>
+
+        <label class="inline-check" title="是否包含在 Antigravity 中已删除的旧会话账单">
+          <input type="checkbox" id="includeDeletedCheck" checked />
+          <span>含已清理会话</span>
+        </label>
+
+        <div class="active-conv-chip hidden" id="activeConvChip">
+          <span id="activeConvChipText"></span>
+          <button id="clearConvFilterBtn" title="清除会话筛选">&times;</button>
+        </div>
+      </section>
+
+      <!-- Status / Auto-Fallback / Error Banner -->
+      <div class="status-banner hidden" id="statusBanner">
+        <span id="statusBannerText"></span>
+        <div class="status-banner-actions" id="statusBannerActions"></div>
+      </div>
+
+      <!-- Main Analytics Card: 4 Clickable KPIs + Time Series Bar Chart -->
+      <section class="panel main-chart-panel">
+        <div class="kpi-grid" id="kpiGrid">
+          <button class="kpi-card" data-metric="cost">
+            <span class="kpi-title">总成本</span>
+            <span class="kpi-val mono" id="kpiCost">$0.00</span>
+            <span class="kpi-sub mono" id="kpiCostSub"></span>
+          </button>
+          <button class="kpi-card" data-metric="requests">
+            <span class="kpi-title">总请求数</span>
+            <span class="kpi-val mono" id="kpiRequests">0</span>
+            <span class="kpi-sub mono" id="kpiReqSub"></span>
+          </button>
+          <button class="kpi-card active" data-metric="realTokens">
+            <span class="kpi-title">真实消耗 Tokens</span>
+            <span class="kpi-val mono" id="kpiTokens">0</span>
+            <span class="kpi-sub mono" id="kpiTokSub"></span>
+          </button>
+          <button class="kpi-card" data-metric="cacheHitRate">
+            <span class="kpi-title">缓存命中率</span>
+            <span class="kpi-val mono" id="kpiCacheRate">0.0%</span>
+            <span class="kpi-sub mono" id="kpiCacheSub"></span>
+          </button>
+        </div>
+
+        <div class="chart-area">
+          <div class="chart-meta-row">
+            <div class="chart-title-wrap">
+              <span class="chart-title" id="chartTitle">Tokens · 按小时</span>
+              <span class="chart-legend hidden" id="chartLegend">
+                <span class="legend-item"><i class="legend-swatch swatch-new"></i>新增+输出</span>
+                <span class="legend-item"><i class="legend-swatch swatch-cache"></i>缓存命中</span>
+              </span>
+            </div>
+            <span class="chart-sub mono" id="chartSub"></span>
+          </div>
+          <div class="bar-chart-wrap" id="barChartWrap">
+            <svg id="barChartSvg" class="bar-chart-svg" viewBox="0 0 960 184" preserveAspectRatio="none"></svg>
+            <div class="bar-tooltip hidden" id="barTooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Multi-Tab Table Panel -->
+      <section class="panel table-panel">
+        <div class="tabs-bar">
+          <div class="tabs-left" id="tabsBar">
+            <button class="tab-btn active" data-tab="logs">
+              <span>请求日志</span>
+              <span class="tab-count mono" id="countLogs">0</span>
+            </button>
+            <button class="tab-btn" data-tab="conversations">
+              <span>会话排行</span>
+              <span class="tab-count mono" id="countConvs">0</span>
+            </button>
+            <button class="tab-btn" data-tab="projects">
+              <span>项目排行</span>
+              <span class="tab-count mono" id="countProjects">0</span>
+            </button>
+            <button class="tab-btn" data-tab="models">
+              <span>模型</span>
+              <span class="tab-count mono" id="countModels">0</span>
+            </button>
+          </div>
+          <div class="tabs-right">
+            <input type="search" id="tableSearchInput" class="table-search" placeholder="搜索会话 / 项目 / 模型…" />
+            <div class="pagination-controls mono" id="paginationWrap">
+              <button class="page-btn" id="prevPageBtn">上一页</button>
+              <span id="pageInfo">1 / 1</span>
+              <button class="page-btn" id="nextPageBtn">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Conversation Context Detail Modal -->
+      <div class="modal-backdrop hidden" id="convDetailModal">
+        <div class="modal-sheet modal-wide">
+          <div class="modal-head">
+            <div>
+              <h2 id="detailTitle">会话上下文详情</h2>
+              <div class="modal-sub mono" id="detailSub"></div>
+            </div>
+            <button class="icon-close" id="closeDetailBtn">&times;</button>
+          </div>
+          <div class="modal-body" id="detailBody"></div>
+        </div>
+      </div>
+
+      <!-- Settings Modal (Shared Pricing & Thresholds) -->
+      <div class="modal-backdrop hidden" id="settingsModal">
+        <div class="modal-sheet modal-wide">
+          <div class="modal-head">
+            <h2>模型单价与上下文阈值设置</h2>
+            <button class="icon-close" id="closeSettingsBtn">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div class="settings-section">
+              <div class="settings-title">右侧上下文监控预警线</div>
+              <div class="grid-4">
+                <label class="field">
+                  <span>黄警 Token 数</span>
+                  <input type="number" id="warnTokensInput" min="10000" step="10000" />
+                </label>
+                <label class="field">
+                  <span>黄警占比 (%)</span>
+                  <input type="number" id="warnPctInput" min="10" max="95" step="5" />
+                </label>
+                <label class="field">
+                  <span>红警 Token 数</span>
+                  <input type="number" id="dangerTokensInput" min="20000" step="10000" />
+                </label>
+                <label class="field">
+                  <span>红警占比 (%)</span>
+                  <input type="number" id="dangerPctInput" min="20" max="99" step="5" />
+                </label>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-row-head">
+                <span class="settings-title">自定义模型单价规则（USD / 1M Tokens，优先于内置表）</span>
+                <button class="link-btn" id="addRuleBtn">+ 新增模型规则</button>
+              </div>
+              <div id="customRulesList" class="rules-stack"></div>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-title">内置默认模型单价参考（含 &gt;200K 阶梯价）</div>
+              <div class="builtin-table-wrap">
+                <table class="mini-table">
+                  <thead>
+                    <tr>
+                      <th>匹配模式</th>
+                      <th class="num">窗口上限</th>
+                      <th class="num">输入 $/M</th>
+                      <th class="num">输出 $/M</th>
+                      <th class="num">缓存 $/M</th>
+                      <th class="num">&gt;200K 输入/输出</th>
+                    </tr>
+                  </thead>
+                  <tbody id="builtinPricingBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="ctrl-btn" id="cancelSettingsBtn">取消</button>
+            <button class="btn-accent" id="saveSettingsBtn">保存并重新计费</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INLINE_JS -->
+  </body>
+</html>

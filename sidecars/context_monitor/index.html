@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>上下文监控 · AGY Usage</title>
+    <script src="/preload.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="live-dot" id="liveDot" title="实时轮询中"></span>
+          <div class="title-wrap">
+            <h1 class="conv-title" id="convTitle">等待会话数据…</h1>
+            <div class="conv-meta">
+              <span class="model-tag" id="modelTag">—</span>
+              <span class="surface-tag" id="surfaceTag"></span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="refreshBtn" title="立即刷新">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="settingsBtn" title="模型单价与阈值设置">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent">
+        <div class="empty-state" id="emptyState">
+          <p class="empty-title">暂无活跃会话日志</p>
+          <p class="empty-sub">在当前对话中发送消息后，上下文占用与消耗将实时显示在这里。</p>
+        </div>
+
+        <div id="dashboardBody" class="hidden">
+          <!-- Context Gauge Hero Card -->
+          <section class="card hero-card">
+            <div class="hero-row">
+              <div>
+                <div class="section-caption">当前上下文窗口占用</div>
+                <div class="hero-value-row">
+                  <span class="hero-value mono" id="liveTokens">0</span>
+                  <span class="hero-limit mono" id="limitTokens">/ 1.0M</span>
+                  <span class="pending-badge mono hidden" id="pendingBadge">+0 待结算</span>
+                </div>
+              </div>
+              <div class="hero-pct-wrap">
+                <span class="hero-pct mono" id="pctValue">0.0%</span>
+                <span class="tier-badge hidden" id="tierBadge">&gt;200K 阶梯价</span>
+              </div>
+            </div>
+
+            <div class="progress-track" id="progressTrack" aria-label="上下文占用进度条">
+              <div class="progress-segments" id="progressSegments"></div>
+              <div class="threshold-tick warn-tick hidden" id="warnTick" title="预警阈值"></div>
+              <div class="threshold-tick danger-tick hidden" id="dangerTick" title="压缩建议线"></div>
+            </div>
+
+            <div class="alert-banner hidden" id="alertBanner">
+              <span class="alert-text" id="alertText"></span>
+              <button class="copy-compact-btn" id="copyCompactBtn" title="复制 /compact 命令">复制 /compact</button>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-cell">
+                <span class="kpi-label">本会话成本</span>
+                <span class="kpi-num mono" id="sessionCost">$0.0000</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">缓存命中率</span>
+                <span class="kpi-num mono" id="sessionCacheRate">0.0%</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">请求 / 压缩</span>
+                <span class="kpi-num mono" id="sessionReqCount">0 次</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step-by-step Context Growth Curve -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">上下文增长趋势</h2>
+              <span class="card-meta mono" id="trendMeta">0 步</span>
+            </div>
+            <div class="chart-wrap" id="trendChartWrap">
+              <svg id="trendSvg" class="trend-svg" viewBox="0 0 340 108" preserveAspectRatio="none"></svg>
+              <div class="chart-tooltip hidden" id="chartTooltip"></div>
+            </div>
+          </section>
+
+          <!-- Context Composition Breakdown -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">上下文构成拆解</h2>
+              <span class="card-meta" id="compMeta">估算分布</span>
+            </div>
+            <div class="comp-list" id="compList"></div>
+          </section>
+
+          <!-- Top Heavy Steps -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Top 大体积步骤定位</h2>
+              <span class="card-meta">按估算 Token 排序</span>
+            </div>
+            <div class="heavy-list" id="heavyList"></div>
+          </section>
+
+          <!-- Linked Subagents -->
+          <section class="card hidden" id="subagentsCard">
+            <div class="card-head">
+              <h2 class="card-title">派生子代理消耗</h2>
+              <span class="card-meta mono" id="subagentsMeta">0 个</span>
+            </div>
+            <div class="subagents-list" id="subagentsList"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Settings Modal -->
+      <div class="modal-backdrop hidden" id="settingsModal">
+        <div class="modal-sheet">
+          <div class="modal-head">
+            <h2>模型单价与预警阈值</h2>
+            <button class="icon-btn" id="closeSettingsBtn" aria-label="关闭">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="form-section">
+              <div class="form-section-title">上下文预警阈值</div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>黄警 Token 数</span>
+                  <input type="number" id="warnTokensInput" min="10000" step="10000" />
+                </label>
+                <label class="field">
+                  <span>黄警占比 (%)</span>
+                  <input type="number" id="warnPctInput" min="10" max="95" step="5" />
+                </label>
+                <label class="field">
+                  <span>红警 Token 数</span>
+                  <input type="number" id="dangerTokensInput" min="20000" step="10000" />
+                </label>
+                <label class="field">
+                  <span>红警占比 (%)</span>
+                  <input type="number" id="dangerPctInput" min="20" max="99" step="5" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-head">
+                <span class="form-section-title">自定义模型覆盖（USD / 1M Tokens）</span>
+                <button class="text-btn" id="addRuleBtn">+ 新增规则</button>
+              </div>
+              <div id="customRulesList" class="rules-list"></div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn-secondary" id="cancelSettingsBtn">取消</button>
+            <button class="btn-primary" id="saveSettingsBtn">保存配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>
